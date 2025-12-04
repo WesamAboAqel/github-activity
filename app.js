@@ -3,7 +3,7 @@
 const [, , username] = process.argv
 
 
-// Pointer Object mapping to return specific strings
+// Maps GitHub event types to formatter functions
 const events = {
     'WatchEvent':(event) =>{
         return `- Started Watching ${event.repo.name}`
@@ -48,81 +48,82 @@ const events = {
         return `- Released ${event.repo.name}`
     },
     
-}
+};
 // Find the difference between time. 
 const timeFunction = (time) => {
-    const eventTime = new Date(time)
-    const now = new Date()
+    const eventTime = new Date(time);
+    const now = new Date();
 
-    const seconds = Math.floor((now - eventTime) / 1000)
+    const seconds = Math.floor((now - eventTime) / 1000);
     if(seconds < 60){
-        return `${seconds} seconds ago`
-    }
+        return `${seconds} seconds ago`;
+    };
 
-    const minutes = Math.floor(seconds / 60)
+    const minutes = Math.floor(seconds / 60);
     if(minutes < 60){
-        return `${minutes} minutes ago`
-    }
+        return `${minutes} minutes ago`;
+    };
 
-    const hours = Math.floor(minutes / 60)
+    const hours = Math.floor(minutes / 60);
     if(hours < 24){
-        return `${hours} hours ago`
-    }
+        return `${hours} hours ago`;
+    };
 
-    const days = Math.floor(hours / 24)
-    return `${days} days ago`
-}
+    const days = Math.floor(hours / 24);
+    return `${days} days ago`;
+};
 
 // Data Fetching, 
 const fetchData = async (username) => {
+    // No username was inserted
+    if(!username){
+        console.log("Error: No username provided. \nUsage: github-activity <username>");
+        return;
+    };
+
+    // Check if the username exists
     const usernameUrl = `https://api.github.com/users/${username}`;
-    const usernameResponse = await fetch(usernameUrl)
-    
+    const usernameResponse = await fetch(usernameUrl);
     if(usernameResponse.status === 404){
-        console.log("Error: No username provided. \nUsage: github-activity <username>")
-        return
-    }
+        console.log("Error: The username you entered does not exist.");
+        return;
+    };
 
+    // Get the Authorization Header for increased limits. 
     const headers = {};
-
-    if(process.env.GITHUB_TOKENS){
+    if(process.env.GITHUB_TOKEN){
         headers['Authorization'] = `Bearer ${process.env.GITHUB_TOKEN}`;
-    }
+    };
+
+    // Get the events associated with the user
     const url = `https://api.github.com/users/${username}/events`;
-    const response = await fetch(url, { headers })
-    const data = await response.json()
+    const response = await fetch(url, { headers });
+    const data = await response.json();
 
+    // Error Handling if Rate Limit is Exceeded. 
     if(response.status === 403){
-        console.log("Rate Limit Exceeded!")
+        console.log("Rate Limit Exceeded!");
         return;
-    }
+    };
     
+    // Error Handling if the user doesn't have recent activities
     if(data.length === 0){
-        console.log("The username you requested does not have recent activities!")
+        console.log("No recent activities.");
         return;
-    }
-
-    let count = 0
+    };
     
-    data
-        // .slice(0,5)
-        .forEach(event => {
-            if(event.type in events){
+    data.forEach(event => {
+        if(event.type in events){
+            const string = events[event.type](event);       // Output String
+            const time = timeFunction(event.created_at);    // Time Difference
 
-               
-                
-                const string = events[event.type](event);
-                const time = timeFunction(event.created_at)
-
-                console.log(string, `(${time})`)
-
-                
-            }else{
-                console.log(`- Performed ${event.type} on ${event.repo.name}`)
-            }
-        
-        
-    })
-}
+            console.log(string, `(${time})`);               // Logging the Events
+            return;
+        }else{
+            // Incase an Event isnt registered in the Event Dictionary
+            console.log(`- Performed ${event.type} on ${event.repo.name}`);
+        };
+    });
+};
 
 fetchData(username);
