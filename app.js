@@ -2,6 +2,11 @@
 
 const [, , username] = process.argv
 
+// No username was inserted, exit early
+if(!username){
+    console.log("Error: No username provided. \nUsage: github-activity <username>");
+    process.exit(1);
+};
 
 // Maps GitHub event types to formatter functions
 const events = {
@@ -75,11 +80,7 @@ const timeFunction = (time) => {
 
 // Data Fetching
 const fetchData = async (username) => {
-    // No username was inserted
-    if(!username){
-        console.log("Error: No username provided. \nUsage: github-activity <username>");
-        return;
-    };
+    
 
     // Check if the username exists
     const usernameUrl = `https://api.github.com/users/${username}`;
