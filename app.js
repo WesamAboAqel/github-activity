@@ -49,7 +49,7 @@ const events = {
     },
     
 };
-// Find the difference between time. 
+// Find the difference between time of Event and current time. 
 const timeFunction = (time) => {
     const eventTime = new Date(time);
     const now = new Date();
@@ -73,7 +73,7 @@ const timeFunction = (time) => {
     return `${days} days ago`;
 };
 
-// Data Fetching, 
+// Data Fetching
 const fetchData = async (username) => {
     // No username was inserted
     if(!username){
